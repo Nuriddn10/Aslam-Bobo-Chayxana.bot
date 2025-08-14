@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AslamBobo - Меню</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Подключаем API Яндекс.Карт -->
+    <script src="https://api-maps.yandex.ru/2.1/?apikey=780f61d5-70f8-4382-8260-78d31522a09c&lang=ru_RU"
+        type="text/javascript"></script>
+    <style>
+        /* Шрифт Inter, который используется в Tailwind по умолчанию, но для надежности подключаем явно */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            background-color: #f3f4f6;
+            /* Более светлый серый фон */
+            touch-action: pan-y;
+        }
+
+        .scroll-container {
+            -webkit-overflow-scrolling: touch;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-100 flex flex-col min-h-screen">
+    <!-- Main App Container -->
+    <div id="app" class="flex-grow flex flex-col max-w-lg mx-auto w-full p-4">
+        <!-- Header -->
+        <header class="flex justify-between items-center py-4 px-2">
+            <h1 class="text-3xl font-extrabold text-gray-900">AslamBobo</h1>
+            <button id="cart-button" class="relative text-gray-600 hover:text-green-600 transition-colors duration-200">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                </svg>
+                <span id="cart-count"
+                    class="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full h-5 w-5 flex items-center justify-center hidden">0</span>
+            </button>
+        </header>
+
+        <!-- Product Categories -->
+        <div id="categories-container" class="flex overflow-x-auto gap-2 py-4 scroll-container">
+            <!-- Категории будут добавлены сюда JavaScript'ом -->
+        </div>
+
+        <!-- Product List -->
+        <div id="products-container"
+            class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 flex-grow overflow-y-auto scroll-container pb-20">
+            <!-- Карточки товаров будут добавлены сюда JavaScript'ом -->
+        </div>
+
+        <!-- Footer for Order & Total -->
+        <div id="checkout-footer"
+            class="fixed bottom-0 left-0 right-0 p-4 bg-white shadow-2xl border-t-2 border-green-200"
+            style="display: none;">
+            <div class="max-w-lg mx-auto w-full flex justify-between items-center">
+                <div class="text-xl font-bold text-gray-800">Итого: <span id="footer-total">0</span> сум</div>
+                <button id="footer-checkout-button"
+                    class="bg-green-600 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-colors duration-200 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">Оформить
+                    заказ</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Cart Modal -->
+    <div id="cart-modal"
+        class="fixed inset-0 flex items-center justify-center z-50 p-4 transition-opacity duration-300 hidden">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold">Корзина</h2>
+                <button id="close-cart-modal"
+                    class="text-gray-500 hover:text-gray-900 text-3xl font-bold leading-none">&times;</button>
+            </div>
+            <div id="cart-content" class="space-y-4 mb-4">
+                <!-- Товары в корзине будут добавлены сюда -->
+            </div>
+            <div id="cart-empty-message" class="text-center text-gray-500 text-lg hidden">Корзина пуста.</div>
+            <div class="border-t border-gray-200 pt-4 mt-4">
+                <div class="flex justify-between items-center text-xl font-bold mb-4">
+                    <span>Итого:</span>
+                    <span id="cart-total">0</span>
+                </div>
+                <button id="cart-checkout-button"
+                    class="bg-green-600 text-white w-full py-3 rounded-full font-bold shadow-md transition-colors duration-200 hover:bg-green-700">Оформить
+                    заказ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Checkout Modal -->
+    <div id="checkout-modal"
+        class="fixed inset-0 flex items-center justify-center z-50 p-4 transition-opacity duration-300 hidden">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold">Оформление заказа</h2>
+                <button id="close-checkout-modal"
+                    class="text-gray-500 hover:text-gray-900 text-3xl font-bold leading-none">&times;</button>
+            </div>
+            <form id="checkout-form" class="space-y-4">
+                <div>
+                    <label for="name" class="block text-sm font-semibold text-gray-700">Имя</label>
+                    <input type="text" id="name" name="name"
+                        class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500 p-2"
+                        required>
+                </div>
+                <div>
+                    <label for="phone" class="block text-sm font-semibold text-gray-700">Номер телефона</label>
+                    <input type="tel" id="phone" name="phone"
+                        class="mt-1 block w-full rounded-lg border-gray-300 bg-gray-100 shadow-sm p-2" readonly>
+                </div>
+                <div>
+                    <label for="address" class="block text-sm font-semibold text-gray-700">Адрес (необязательно)</label>
+                    <input type="text" id="address" name="address"
+                        class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-green-500 focus:ring-green-500 p-2 cursor-pointer"
+                        placeholder="Нажмите для выбора на карте" readonly>
+                </div>
+                <button type="submit"
+                    class="bg-green-600 text-white w-full py-3 rounded-full font-bold shadow-md transition-colors duration-200 hover:bg-green-700">Завершить</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Map Modal -->
+    <div id="map-modal"
+        class="fixed inset-0 flex items-center justify-center z-50 p-4 transition-opacity duration-300 hidden">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl h-3/4 flex flex-col">
+            <div class="flex justify-between items-center p-4 border-b">
+                <h2 class="text-2xl font-bold">Выберите адрес</h2>
+                <button id="close-map-modal"
+                    class="text-gray-500 hover:text-gray-900 text-3xl font-bold leading-none">&times;</button>
+            </div>
+            <!-- Контейнер для карты Яндекс -->
+            <div id="map" class="flex-grow rounded-b-2xl"></div>
+            <div class="p-4 border-t flex justify-end">
+                <button id="select-location-button"
+                    class="bg-green-600 text-white px-8 py-3 rounded-full font-bold transition-colors duration-200 hover:bg-green-700">Подтвердить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success Modal -->
+    <div id="success-modal"
+        class="fixed inset-0 flex items-center justify-center z-50 p-4 transition-opacity duration-300 hidden">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 text-center">
+            <div class="flex justify-center items-center mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-16 w-16 text-green-500" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+            <h2 class="text-3xl font-bold text-gray-800 mb-2">Успешно!</h2>
+            <p class="text-gray-600 mb-6">Заказ оформлен, с вами скоро свяжутся.</p>
+            <button id="close-success-modal"
+                class="bg-green-600 text-white w-full py-3 rounded-full font-bold shadow-md transition-colors duration-200 hover:bg-green-700">ОК</button>
+        </div>
+    </div>
+
+    <script>
+        // Имитация данных
+        const MOCK_MENU = {
+            'Блюда': [{
+                id: 'dish1',
+                name: 'Лагман',
+                price: 35000,
+                image: 'https://placehold.co/100x100/4CAF50/white?text=Лагман'
+            }, {
+                id: 'dish2',
+                name: 'Плов',
+                price: 45000,
+                image: 'https://placehold.co/100x100/4CAF50/white?text=Плов'
+            }, {
+                id: 'dish3',
+                name: 'Шашлык',
+                price: 25000,
+                image: 'https://placehold.co/100x100/4CAF50/white?text=Шашлык'
+            }],
+            'Напитки': [{
+                id: 'drink1',
+                name: 'Coca-Cola',
+                price: 10000,
+                image: 'https://placehold.co/100x100/4CAF50/white?text=Кола'
+            }, {
+                id: 'drink2',
+                name: 'Чай',
+                price: 5000,
+                image: 'https://placehold.co/100x100/4CAF50/white?text=Чай'
+            }, {
+                id: 'drink3',
+                name: 'Компот',
+                price: 8000,
+                image: 'https://placehold.co/100x100/4CAF50/white?text=Компот'
+            }]
+        };
+
+        // Проверяем, существует ли Telegram Web App API, чтобы избежать ошибок при локальной отладке
+        const isTelegramWebApp = window.Telegram && window.Telegram.WebApp;
+        if (isTelegramWebApp) {
+            window.Telegram.WebApp.ready();
+            window.Telegram.WebApp.expand();
+            console.log('Telegram Web App is ready. Expanding...');
+        } else {
+            console.warn('Telegram Web App API is not available. Running in a standard browser environment.');
+        }
+
+        const tg = isTelegramWebApp ? window.Telegram.WebApp : null;
+        let cart = {};
+        let currentCategory = 'Блюда';
+        let userPhone = '';
+        let userChatId = '';
+        let map;
+        let placemark;
+
+        const appContainer = document.getElementById('app');
+        const categoriesContainer = document.getElementById('categories-container');
+        const productsContainer = document.getElementById('products-container');
+        const cartButton = document.getElementById('cart-button');
+        const cartCountSpan = document.getElementById('cart-count');
+        const cartModal = document.getElementById('cart-modal');
+        const closeCartModalButton = document.getElementById('close-cart-modal');
+        const cartContent = document.getElementById('cart-content');
+        const cartTotalSpan = document.getElementById('cart-total');
+        const cartEmptyMessage = document.getElementById('cart-empty-message');
+        const cartCheckoutButton = document.getElementById('cart-checkout-button');
+        const checkoutModal = document.getElementById('checkout-modal');
+        const closeCheckoutModalButton = document.getElementById('close-checkout-modal');
+        const checkoutForm = document.getElementById('checkout-form');
+        const checkoutNameInput = document.getElementById('name');
+        const checkoutPhoneInput = document.getElementById('phone');
+        const checkoutAddressInput = document.getElementById('address');
+        const successModal = document.getElementById('success-modal');
+        const closeSuccessModalButton = document.getElementById('close-success-modal');
+        const checkoutFooter = document.getElementById('checkout-footer');
+        const footerTotalSpan = document.getElementById('footer-total');
+        const footerCheckoutButton = document.getElementById('footer-checkout-button');
+        const mapModal = document.getElementById('map-modal');
+        const closeMapModalButton = document.getElementById('close-map-modal');
+        const selectLocationButton = document.getElementById('select-location-button');
+
+        function parseQueryParams() {
+            const params = new URLSearchParams(window.location.search);
+            userChatId = params.get('chatId');
+            userPhone = params.get('phone');
+            if (userPhone) {
+                checkoutPhoneInput.value = userPhone;
+            }
+            console.log('Query params parsed:', { userChatId, userPhone });
+        }
+
+        // Рендеринг категорий
+        function renderCategories() {
+            console.log('Rendering categories...');
+            categoriesContainer.innerHTML = '';
+            const categories = Object.keys(MOCK_MENU);
+            categories.forEach(category => {
+                const button = document.createElement('button');
+                button.className = `category-button text-gray-800 px-4 py-2 rounded-full font-semibold whitespace-nowrap transition-colors duration-200 ${category === currentCategory ? 'bg-green-600 text-white shadow-lg' : 'bg-gray-200 hover:bg-gray-300'}`;
+                button.textContent = category;
+                button.addEventListener('click', () => {
+                    currentCategory = category;
+                    renderCategories();
+                    renderProducts();
+                });
+                categoriesContainer.appendChild(button);
+            });
+            console.log('Categories rendered:', categories);
+        }
+
+        // Рендеринг товаров
+        function renderProducts() {
+            console.log(`Rendering products for category: ${currentCategory}...`);
+            productsContainer.innerHTML = '';
+            const products = MOCK_MENU[currentCategory];
+            if (!products) {
+                console.error('No products found for this category.');
+                return;
+            }
+            products.forEach(product => {
+                const card = document.createElement('div');
+                card.className = 'product-card bg-white rounded-3xl overflow-hidden p-4 flex flex-col items-center text-center shadow-lg hover:shadow-xl transition-all duration-300';
+
+                const img = document.createElement('img');
+                img.src = product.image;
+                img.alt = product.name;
+                img.className = 'w-32 h-32 object-cover rounded-full mb-4 shadow-md';
+
+                const name = document.createElement('h3');
+                name.className = 'font-extrabold text-gray-900 text-xl';
+                name.textContent = product.name;
+
+                const price = document.createElement('p');
+                price.className = 'text-green-600 font-bold text-lg mb-3';
+                price.textContent = `${product.price.toLocaleString()} сум`;
+
+                const controls = document.createElement('div');
+                controls.className = 'w-full';
+
+                const quantity = cart[product.id] ? cart[product.id].quantity : 0;
+                if (quantity === 0) {
+                    const addButton = document.createElement('button');
+                    addButton.className = 'bg-green-600 text-white w-full py-2 rounded-full font-bold shadow-md transition-colors duration-200 hover:bg-green-700';
+                    addButton.textContent = 'Добавить';
+                    addButton.addEventListener('click', () => {
+                        addToCart(product);
+                    });
+                    controls.appendChild(addButton);
+                } else {
+                    const quantityControl = document.createElement('div');
+                    quantityControl.className = 'flex items-center justify-between w-full bg-green-600 text-white rounded-full font-bold shadow-md';
+                    const minusButton = document.createElement('button');
+                    minusButton.className = 'p-2 rounded-full hover:bg-green-700 transition-colors duration-200';
+                    minusButton.textContent = '–';
+                    minusButton.addEventListener('click', () => {
+                        updateCartItemQuantity(product.id, -1);
+                    });
+                    const quantitySpan = document.createElement('span');
+                    quantitySpan.className = 'text-center w-8';
+                    quantitySpan.textContent = quantity;
+                    const plusButton = document.createElement('button');
+                    plusButton.className = 'p-2 rounded-full hover:bg-green-700 transition-colors duration-200';
+                    plusButton.textContent = '+';
+                    plusButton.addEventListener('click', () => {
+                        updateCartItemQuantity(product.id, 1);
+                    });
+                    quantityControl.appendChild(minusButton);
+                    quantityControl.appendChild(quantitySpan);
+                    quantityControl.appendChild(plusButton);
+                    controls.appendChild(quantityControl);
+                }
+
+                card.appendChild(img);
+                card.appendChild(name);
+                card.appendChild(price);
+                card.appendChild(controls);
+
+                productsContainer.appendChild(card);
+            });
+            console.log('Products rendered.');
+        }
+
+        // Добавление в корзину
+        function addToCart(product) {
+            if (cart[product.id]) {
+                cart[product.id].quantity++;
+            } else {
+                cart[product.id] = {
+                    ...product,
+                    quantity: 1
+                };
+            }
+            updateCartUI();
+        }
+
+        // Обновление количества товара в корзине
+        function updateCartItemQuantity(id, change) {
+            if (cart[id]) {
+                cart[id].quantity += change;
+                if (cart[id].quantity <= 0) {
+                    delete cart[id];
+                }
+            }
+            updateCartUI();
+        }
+
+        // Обновление UI корзины
+        function updateCartUI() {
+            const totalItems = Object.values(cart).reduce((sum, item) => sum + item.quantity, 0);
+            const totalPrice = Object.values(cart).reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            const cartIsEmpty = totalItems === 0;
+
+            cartCountSpan.textContent = totalItems;
+            cartCountSpan.classList.toggle('hidden', cartIsEmpty);
+            footerTotalSpan.textContent = totalPrice.toLocaleString() + ' сум';
+            checkoutFooter.style.display = cartIsEmpty ? 'none' : 'flex';
+
+            cartContent.innerHTML = '';
+            if (cartIsEmpty) {
+                cartEmptyMessage.classList.remove('hidden');
+            } else {
+                cartEmptyMessage.classList.add('hidden');
+                Object.values(cart).forEach(item => {
+                    const cartItem = document.createElement('div');
+                    cartItem.className = 'flex items-center gap-4 bg-gray-50 p-3 rounded-xl';
+                    cartItem.innerHTML = `
+                        <img src="${item.image}" alt="${item.name}" class="w-12 h-12 rounded-full object-cover shadow">
+                        <div class="flex-grow">
+                            <div class="font-bold text-gray-800">${item.name}</div>
+                            <div class="text-sm text-gray-500">${item.quantity} шт — ${item.price.toLocaleString()} сум</div>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <button data-id="${item.id}" class="update-quantity-minus p-1 text-green-600 hover:text-green-800 font-bold text-xl transition-colors duration-200">–</button>
+                            <span class="text-lg font-semibold">${item.quantity}</span>
+                            <button data-id="${item.id}" class="update-quantity-plus p-1 text-green-600 hover:text-green-800 font-bold text-xl transition-colors duration-200">+</button>
+                        </div>
+                    `;
+                    cartContent.appendChild(cartItem);
+                });
+            }
+
+            cartTotalSpan.textContent = totalPrice.toLocaleString() + ' сум';
+            cartCheckoutButton.disabled = cartIsEmpty;
+
+            // Обновляем кнопки товаров на главной странице
+            renderProducts();
+        }
+
+        // Инициализация карты Яндекс
+        function initMap() {
+            ymaps.ready(function () {
+                map = new ymaps.Map('map', {
+                    center: [41.3111, 69.2797], // Центр Ташкента
+                    zoom: 12
+                });
+
+                map.events.add('click', function (e) {
+                    const coords = e.get('coords');
+                    if (placemark) {
+                        placemark.geometry.setCoordinates(coords);
+                    } else {
+                        placemark = new ymaps.Placemark(coords, {}, {
+                            preset: 'islands#greenDotIcon'
+                        });
+                        map.geoObjects.add(placemark);
+                    }
+                });
+            });
+        }
+
+        // --- Обработчики событий ---
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('DOMContentLoaded event fired. Initializing app...');
+            // Запуск приложения
+            parseQueryParams();
+            renderCategories();
+            renderProducts();
+            updateCartUI();
+        });
+
+        cartButton.addEventListener('click', () => {
+            cartModal.classList.remove('hidden');
+        });
+
+        closeCartModalButton.addEventListener('click', () => {
+            cartModal.classList.add('hidden');
+        });
+
+        cartCheckoutButton.addEventListener('click', () => {
+            cartModal.classList.add('hidden');
+            checkoutModal.classList.remove('hidden');
+        });
+
+        footerCheckoutButton.addEventListener('click', () => {
+            checkoutModal.classList.remove('hidden');
+        });
+
+        closeCheckoutModalButton.addEventListener('click', () => {
+            checkoutModal.classList.add('hidden');
+        });
+
+        checkoutAddressInput.addEventListener('focus', () => {
+            checkoutModal.classList.add('hidden');
+            mapModal.classList.remove('hidden');
+            if (!map) {
+                initMap();
+            }
+        });
+
+        closeMapModalButton.addEventListener('click', () => {
+            mapModal.classList.add('hidden');
+            checkoutModal.classList.remove('hidden');
+        });
+
+        selectLocationButton.addEventListener('click', async () => {
+            if (placemark) {
+                const coords = placemark.geometry.getCoordinates();
+                const geocodeUrl = `https://geocode-maps.yandex.ru/1.x/?format=json&geocode=${coords[1]},${coords[0]}&apikey=780f61d5-70f8-4382-8260-78d31522a09c`;
+
+                try {
+                    const response = await fetch(geocodeUrl);
+                    const data = await response.json();
+                    const address = data.response.GeoObjectCollection.featureMember[0].GeoObject.metaDataProperty.GeocoderMetaData.text;
+                    checkoutAddressInput.value = address;
+                } catch (error) {
+                    console.error('Ошибка геокодирования:', error);
+                    checkoutAddressInput.value = `${coords[1]}, ${coords[0]}`;
+                }
+            }
+            mapModal.classList.add('hidden');
+            checkoutModal.classList.remove('hidden');
+        });
+
+        document.addEventListener('click', (e) => {
+            if (e.target.classList.contains('update-quantity-plus')) {
+                const id = e.target.dataset.id;
+                updateCartItemQuantity(id, 1);
+            }
+            if (e.target.classList.contains('update-quantity-minus')) {
+                const id = e.target.dataset.id;
+                updateCartItemQuantity(id, -1);
+            }
+        });
+
+        checkoutForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const order = {
+                items: Object.values(cart).map(item => ({
+                    id: item.id,
+                    name: item.name,
+                    quantity: item.quantity,
+                    price: item.price
+                })),
+                name: checkoutNameInput.value,
+                phone: checkoutPhoneInput.value,
+                address: checkoutAddressInput.value || 'Не указан',
+                totalPrice: Object.values(cart).reduce((sum, item) => sum + (item.price * item.quantity), 0),
+            };
+
+            // Отправка данных в Telegram-бот
+            if (tg) {
+                tg.sendData(JSON.stringify(order));
+            } else {
+                console.log('Order:', order);
+                console.warn('Cannot send data. Not running in Telegram Web App.');
+            }
+
+            checkoutModal.classList.add('hidden');
+            successModal.classList.remove('hidden');
+        });
+
+        closeSuccessModalButton.addEventListener('click', () => {
+            successModal.classList.add('hidden');
+            cart = {};
+            updateCartUI();
+            checkoutNameInput.value = '';
+            checkoutAddressInput.value = '';
+            if (tg) {
+                tg.close();
+            } else {
+                console.warn('Cannot close Web App. Not running in Telegram Web App.');
+            }
+        });
+    </script>
+</body>
+
+</html>
